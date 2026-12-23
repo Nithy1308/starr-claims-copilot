@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.coverage
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+
+# Runtime data & secrets
+data/
+samples/
+.env
+*.db
+*.sqlite3
+*.enc
+
+# Generated reports
+evals/reports/
+!evals/reports/.gitkeep
+
+# OS / editors
+.DS_Store
+.idea/
+.vscode/

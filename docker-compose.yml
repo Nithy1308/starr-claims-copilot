@@ -1,0 +1,81 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: starr
+      POSTGRES_USER: starr
+      POSTGRES_PASSWORD: starr
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U starr -d starr"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  app:
+    build: .
+    image: starr-claims-copilot:latest
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "2"]
+    environment: &starr_env
+      ENVIRONMENT: production
+      DATA_DIR: /app/data
+      DATABASE_URL: postgresql+psycopg2://starr:starr@db:5432/starr
+      REDIS_URL: redis://redis:6379/0
+      WORKER_ENABLED: "false"          # dedicated worker service below
+      EVAL_HOOK_ENABLED: "true"
+      AUTH_ENABLED: "false"            # enable + set API keys in production
+      LLM_PROVIDER: "${LLM_PROVIDER:-none}"
+      LLM_MODEL: "${LLM_MODEL:-qwen2.5:7b}"
+      LLM_BASE_URL: "${LLM_BASE_URL:-http://host.docker.internal:11434}"
+      CORE_URL: "${CORE_URL:-https://d1zpa9eaxy19y4.cloudfront.net/core}"
+      CORE_USERNAME: "${CORE_USERNAME:-sandbox}"
+      CORE_PASSWORD: "${CORE_PASSWORD:-starr-sandbox}"
+      CORE_LOOKUP_ENABLED: "${CORE_LOOKUP_ENABLED:-true}"
+      CORE_PUSH_ENABLED: "${CORE_PUSH_ENABLED:-true}"
+    ports:
+      - "${APP_PORT:-8000}:8000"
+    volumes:
+      - appdata:/app/data
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  worker:
+    build: .
+    image: starr-claims-copilot:latest
+    command: ["python", "-m", "app.worker"]
+    healthcheck:
+      disable: true  # Dockerfile healthcheck probes the HTTP API, not the worker
+    environment: *starr_env
+    volumes:
+      - appdata:/app/data
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      app:
+        condition: service_started
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  redisdata:
+  appdata:

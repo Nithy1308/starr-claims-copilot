@@ -1,0 +1,106 @@
+policy_code: senior
+plan_name: Starr Senior Care
+aliases: ["senior", "starr senior care", "senior care", "starr senior shield", "senior shield"]
+version: "2025.1"
+effective_from: "2024-01-01"
+effective_to: null
+currency: INR
+round_to_rupee: true
+approve_threshold: 0.98
+default_sum_insured: 500000
+room_rent:
+  limit_per_day: 5000
+  limit_pct_si_per_day: null
+  icu_limit_per_day: 10000
+  icu_limit_pct_si_per_day: null
+  proportionate: true
+  proportionate_keywords: ["nursing", "doctor visit", "surgeon", "anaesthet", "anesthet", "ot charge", "operation theatre", "operation theater"]
+  clause: "4.1"
+  proportionate_clause: "4.2"
+copay:
+  rate: 0.20
+  clause: "6.1"
+  by_claim_type: {}
+waiting_periods:
+  initial_days: 30
+  clause_initial: "3.1"
+  initial_exempt_keywords: ["accident", "trauma", "injury", "fracture", "burn", "road traffic", "rta", "poisoning"]
+  specific:
+    - condition: cataract
+      keywords: ["cataract", "phacoemulsification", "intraocular lens", "iol"]
+      months: 24
+      clause: "3.2"
+    - condition: inguinal hernia
+      keywords: ["inguinal hernia", "hernia repair", "hernioplasty", "herniorrhaphy"]
+      months: 24
+      clause: "3.2"
+    - condition: knee replacement
+      keywords: ["knee replacement", "total knee replacement", "knee arthroplasty"]
+      months: 24
+      clause: "3.2"
+    - condition: hysterectomy
+      keywords: ["hysterectomy"]
+      months: 24
+      clause: "3.2"
+    - condition: kidney stones
+      keywords: ["kidney stone", "kidney stones", "renal stone", "renal stones", "nephrolithiasis", "renal calculi"]
+      months: 24
+      clause: "3.2"
+sub_limits:
+  - condition: cataract
+    keywords: ["cataract", "phacoemulsification", "intraocular lens", "iol"]
+    limit: 30000
+    per_eye: true
+    clause: "4.3"
+non_payables:
+  - name: admission_kit
+    keywords: ["admission kit"]
+    clause: "5.1"
+  - name: toiletries
+    keywords: ["toiletries"]
+    clause: "5.1"
+  - name: attendant_charges
+    keywords: ["attendant charges"]
+    clause: "5.1"
+  - name: documentation_charges
+    keywords: ["documentation charges"]
+    clause: "5.1"
+  - name: gloves
+    keywords: ["gloves"]
+    clause: "5.1"
+  - name: diet_charges_for_attendant
+    keywords: ["diet charges for attendant"]
+    clause: "5.1"
+  - name: telephone_charges
+    keywords: ["telephone charges"]
+    clause: "5.1"
+  - name: cosmetic_charges
+    keywords: ["cosmetic charges"]
+    clause: "5.1"
+exclusions:
+  - name: cosmetic_treatment
+    keywords: ["cosmetic treatment", "cosmetic surgery", "aesthetic treatment", "plastic surgery"]
+    clause: "5.2"
+  - name: self_inflicted_injury
+    keywords: ["self inflicted", "self-inflicted", "suicide", "attempted suicide"]
+    clause: "5.2"
+  - name: treatment_outside_india
+    keywords: ["outside india", "treatment abroad", "overseas treatment"]
+    clause: "5.2"
+sum_insured_clause: "1.3"
+claim_types:
+  default: standard
+  handlers:
+    standard:
+      description: Inpatient hospitalisation claims
+      room_rent_limit_applies: true
+      room_rent_proportionate_applies: true
+      copay_applies: true
+      waiting_periods_apply: true
+    daycare:
+      description: Day care procedures (no inpatient room rent)
+      handler: daycare
+      room_rent_limit_applies: false
+      room_rent_proportionate_applies: false
+      copay_applies: true
+      waiting_periods_apply: true
