@@ -469,6 +469,17 @@ def process_claim(claim_id: str, *, worker_id: str = "worker", job_id: int | Non
                 job.stage = "documents"
                 job.progress = 5
         session.execute(DocumentPage.__table__.delete().where(DocumentPage.claim_id == claim_id))
+        # Reset stored documents so a requeue/re-run actually reprocesses them
+        # instead of skipping already-"processed" rows and losing all pages.
+        for doc in session.execute(
+            select(Document).where(Document.claim_id == claim_id)
+        ).scalars().all():
+            if doc.storage_path and doc.status != "pending_download":
+                doc.status = "uploaded"
+                doc.error = None
+                doc.duplicate_of_document_id = None
+                doc.duplicate_scope = None
+                doc.page_count = 0
         record_audit(
             session, claim_id, "processing_started", actor=worker_id,
             output={"attempt": attempt, "job_id": job_id},

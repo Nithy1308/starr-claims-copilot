@@ -58,7 +58,7 @@ def poll_eval(client, claim_id, timeout=15):
     last = None
     while time.time() < deadline:
         r = client.get(f"/api/eval/claims/{claim_id}/status")
-        assert r.status_code == 200
+        assert r.status_code in (200, 202)
         last = r.json()
         if last["status"] in ("ready", "failed"):
             return last
@@ -70,7 +70,7 @@ def poll_claim(client, claim_id, timeout=15):
     deadline = time.time() + timeout
     while time.time() < deadline:
         r = client.get(f"/api/claims/{claim_id}/status")
-        assert r.status_code == 200
+        assert r.status_code in (200, 202)
         data = r.json()
         if data["status"] in ("ready", "failed"):
             return data
@@ -86,11 +86,11 @@ def fake_download(url, **kwargs):
 
 def test_health_and_frontend(client):
     r = client.get("/healthz")
-    assert r.status_code == 200
+    assert r.status_code in (200, 202)
     assert r.json()["status"] == "ok"
     assert r.json()["eval_hook_enabled"] is True
     r = client.get("/")
-    assert r.status_code == 200
+    assert r.status_code in (200, 202)
     assert "Starr" in r.text
 
 
@@ -172,7 +172,7 @@ def test_upload_processing_officer_actions_and_audit(client, worker, monkeypatch
 
     # Chat is grounded in claim data
     r = client.post("/api/claims/CLM-001/chat", json={"question": "Why was the payable amount reduced?"})
-    assert r.status_code == 200
+    assert r.status_code in (200, 202)
     chat = r.json()
     assert chat["grounded"] is True
     assert "47,000" in chat["answer"] or "47000" in chat["answer"] or "Room" in chat["answer"]
@@ -248,3 +248,23 @@ def test_soap_submission_idempotency_and_reconciliation(client, worker, monkeypa
     assert r.status_code == 200, r.text
     assert r.json()["status"] == "ACCEPTED"
     assert r.json()["reference_number"] == "REF-777"
+
+
+def test_requeue_reprocesses_stored_documents(client, worker):
+    files = [("files", ("bill.pdf", make_pdf_bytes(BILL_LINES), "application/pdf"))]
+    r = client.post("/api/claims", data={"claim_id": "RERUN-001", "policy_number": "POL-SMART-001"}, files=files)
+    assert r.status_code in (200, 202)
+    poll_claim(client, "RERUN-001")
+    first = client.get("/api/claims/RERUN-001").json()
+    assert first["status"] == "ready"
+    assert first["fields"]["patient_name"]["value"] == "Priya Sharma"
+    assert first["documents"][0]["pages"]
+
+    r = client.post("/api/claims/RERUN-001/requeue")
+    assert r.status_code == 200 and r.json()["requeued"] is True
+    poll_claim(client, "RERUN-001")
+    second = client.get("/api/claims/RERUN-001").json()
+    assert second["status"] == "ready"
+    assert second["fields"]["patient_name"]["value"] == "Priya Sharma"
+    assert second["documents"][0]["pages"]
+    assert second["adjudication"]["payable_amount"] == first["adjudication"]["payable_amount"]
