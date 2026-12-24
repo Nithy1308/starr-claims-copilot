@@ -161,6 +161,54 @@ def test_daycare_copay_is_age_independent_and_plan_specific():
         assert result.payable_amount == Decimal("13500.00")
 
 
+def test_handler_copay_default_fallback_and_preprocess_items():
+    from copy import deepcopy
+    from dataclasses import replace
+
+    from app.rules.handlers import ClaimTypeHandler, register_handler
+    from app.schemas import LineItem
+
+    class PreprocessHandler(ClaimTypeHandler):
+        def preprocess_items(self, items):
+            return [
+                LineItem(
+                    description="Pharmacy Charges",
+                    category="pharmacy",
+                    amount=item.amount,
+                    source_document=item.source_document,
+                    source_page=item.source_page,
+                    evidence=item.evidence,
+                )
+                for item in items
+            ]
+
+    register_handler("test_preprocess", PreprocessHandler)
+    plan = resolve_plan("smart")
+    data = deepcopy(plan.data)
+    data["claim_types"]["handlers"]["custom"] = {"handler": "test_preprocess"}
+    data["copay"]["by_claim_type"] = {"default": 0.05}
+    custom_plan = replace(plan, data=data)
+    extraction = make_extraction(
+        items=[("Room Charges", "room", "10000")],
+        admission="2025-06-01",
+        discharge="2025-06-01",
+        total="10000",
+        age=70,
+    )
+    result = adjudicate(
+        policy=custom_plan,
+        extraction=extraction,
+        policy_number="POL-1",
+        sum_insured=Decimal("500000"),
+        policy_start_date=date(2024, 1, 1),
+        claim_type="custom",
+    )
+    assert result.line_items[0].description == "Pharmacy Charges"
+    assert result.line_items[0].category == "pharmacy"
+    assert result.copay_deduction == Decimal("500.00")
+    assert result.payable_amount == Decimal("9500.00")
+
+
 def test_decimal_rounding_is_exact():
     result = run(items=[
         ("Room Charges", "room", "6000"),

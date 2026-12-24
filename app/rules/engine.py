@@ -326,6 +326,7 @@ def adjudicate(
 
     # ---- Build line items ------------------------------------------------
     raw_items: list[LineItem] = list(extraction.financial.line_items)
+    raw_items = ctx.handler.preprocess_items(raw_items)
     items: list[LineAdjudication] = [_new_item(i) for i in raw_items]
 
     if not items:

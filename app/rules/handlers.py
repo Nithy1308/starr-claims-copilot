@@ -50,7 +50,7 @@ class ClaimTypeHandler:
         by_type = copay_config.get("by_claim_type") or {}
         if self.name in by_type:
             return Decimal(str(by_type[self.name]))
-        if "default" in by_type and not self.name:
+        if "default" in by_type:
             return Decimal(str(by_type["default"]))
         return Decimal(str(copay_config.get("rate", 0)))
 
