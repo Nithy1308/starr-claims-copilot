@@ -748,10 +748,11 @@ def adjudicate(
                 copay_age = int(flat["age"].value)
             except Exception:
                 copay_age = None
-        if age_min is not None and (copay_age is None or copay_age < int(age_min)):
-            rate = Decimal("0")
-        if age_max is not None and (copay_age is None or copay_age > int(age_max)):
-            rate = Decimal("0")
+        if not ctx.handler.copay_ignore_age:
+            if age_min is not None and (copay_age is None or copay_age < int(age_min)):
+                rate = Decimal("0")
+            if age_max is not None and (copay_age is None or copay_age > int(age_max)):
+                rate = Decimal("0")
         remaining_total = sum((i.payable for i in eligible_items), Decimal("0.00"))
         if rate > 0 and remaining_total > 0:
             clause_copay = str(copay_cfg.get("clause", "6.1"))

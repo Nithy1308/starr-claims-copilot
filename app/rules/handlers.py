@@ -35,6 +35,10 @@ class ClaimTypeHandler:
         return bool(self.config.get("waiting_periods_apply", True))
 
     @property
+    def copay_ignore_age(self) -> bool:
+        return bool(self.config.get("copay_ignore_age", False))
+
+    @property
     def room_rent_clause(self) -> str:
         return str(self.config.get("room_rent_clause", "4.1"))
 

@@ -136,14 +136,29 @@ def test_policy_start_missing_queries_claim():
     assert any("Policy start date" in m for m in result.missing_information)
 
 
-def test_daycare_claim_type_skips_room_deduction():
+def test_daycare_claim_type_skips_room_deduction_and_applies_copay():
     result = run(items=[
         ("Room Charges", "room", "12000"),
         ("Procedure Charges", "procedure", "3000"),
     ], admission="2025-06-01", discharge="2025-06-01", claim_type="daycare", total="15000")
-    assert result.decision == "approve"
+    assert result.decision == "partial"
     assert result.room_rent_deduction == Decimal("0.00")
-    assert result.payable_amount == Decimal("15000.00")
+    assert result.copay_deduction == Decimal("1500.00")
+    assert result.payable_amount == Decimal("13500.00")
+    assert any(step.rule == "copay" for step in result.deduction_steps)
+
+
+def test_daycare_copay_is_age_independent_and_plan_specific():
+    for plan in ("smart", "family", "senior"):
+        result = run(plan, items=[
+            ("Room Charges", "room", "12000"),
+            ("Procedure Charges", "procedure", "3000"),
+        ], admission="2025-06-01", discharge="2025-06-01", claim_type="daycare",
+            total="15000", age=70)
+        assert result.decision == "partial"
+        assert result.room_rent_deduction == Decimal("0.00")
+        assert result.copay_deduction == Decimal("1500.00")
+        assert result.payable_amount == Decimal("13500.00")
 
 
 def test_decimal_rounding_is_exact():

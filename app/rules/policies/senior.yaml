@@ -1,7 +1,7 @@
 policy_code: senior
 plan_name: Starr Senior Care
 aliases: ["senior", "starr senior care", "senior care", "starr senior shield", "senior shield"]
-version: "2025.1"
+version: "2025.2"
 effective_from: "2024-01-01"
 effective_to: null
 currency: INR
@@ -20,7 +20,8 @@ room_rent:
 copay:
   rate: 0.20
   clause: "6.1"
-  by_claim_type: {}
+  by_claim_type:
+    daycare: 0.10
 waiting_periods:
   initial_days: 30
   clause_initial: "3.1"
@@ -103,4 +104,5 @@ claim_types:
       room_rent_limit_applies: false
       room_rent_proportionate_applies: false
       copay_applies: true
+      copay_ignore_age: true
       waiting_periods_apply: true

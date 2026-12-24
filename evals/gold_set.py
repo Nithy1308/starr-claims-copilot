@@ -65,10 +65,22 @@ CASES += [
         decision="query", payable=0, flags=["MISSING_CRITICAL_FIELDS"],
     ),
     dict(
-        id="smart_daycare", plan="smart", policy_start="2022-01-01", si=500000, claim_type="daycare",
+        id="smart_daycare_copay", plan="smart", policy_start="2022-01-01", si=500000,
         patient="Priya Sharma", adm="2025-06-01", dis="2025-06-01", dx="Cataract right eye",
         items=[("Room Charges", "room", "12000"), ("Procedure Charges", "procedure", "3000")],
-        total="15000", decision="approve", payable=15000, flags=[],
+        total="15000", claim_type="daycare", decision="partial", payable=13500, flags=[],
+    ),
+    dict(
+        id="family_daycare_copay", plan="family", policy_start="2022-01-01", si=500000,
+        patient="Anita Desai", adm="2025-06-01", dis="2025-06-01", dx="Cataract right eye",
+        items=[("Procedure Charges", "procedure", "10000")],
+        total="10000", claim_type="daycare", decision="partial", payable=9000, flags=[],
+    ),
+    dict(
+        id="senior_daycare_copay", plan="senior", policy_start="2022-01-01", si=500000,
+        patient="Mohan Rao", adm="2025-06-01", dis="2025-06-01", dx="Cataract right eye",
+        items=[("Procedure Charges", "procedure", "10000")],
+        total="10000", claim_type="daycare", decision="partial", payable=9000, flags=[],
     ),
     dict(
         id="fraud_duplicate_document", plan="smart", policy_start="2024-01-01", si=500000,
