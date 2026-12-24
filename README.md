@@ -4,6 +4,10 @@ An end-to-end, production-minded claims processing copilot for Starr Health: sec
 
 > All data in this repository (policies, wording, sample claims, gold set) is fictional and for demonstration/testing. Never commit real member data or credentials.
 
+**Live demo:** https://starr-claims-copilot-ysq0.onrender.com · **Eval hook:** `POST /api/eval/claims`, `GET /api/eval/claims/{claim_id}/status`
+
+> Hosted on Render's free tier (Singapore) for evaluation; it may cold-start after inactivity. The app code keeps India data-residency guards for AI providers; do not upload real patient data.
+
 ---
 
 ## 1. What it does
