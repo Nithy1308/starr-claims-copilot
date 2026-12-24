@@ -96,6 +96,36 @@ def test_total_mismatch_uses_stated_total_and_reconciled_total():
     assert "TOTAL_MISMATCH" in {f.code for f in report.flags}
 
 
+def test_ocr_prefers_english_and_ignores_stray_devanagari(monkeypatch):
+    from app.providers.ocr import OCRResult, TesseractOCRProvider
+
+    provider = TesseractOCRProvider("tesseract")
+    provider.binary = "tesseract"
+    calls = []
+
+    def fake_run(image_bytes, lang):
+        calls.append(lang)
+        if lang == "eng":
+            return OCRResult(text="Patient: Geeta Menon\nPharmacy : 5,300.00\nTOTAL 51,950.00", method="tesseract:eng")
+        return OCRResult(text="Patient: Geeta Menon\nPharmacy है 5,300.00\nTOTAL 51,950.00", method="tesseract:eng+hin")
+
+    monkeypatch.setattr(provider, "_run", fake_run)
+    result = provider.extract_text(b"img")
+    assert result.method == "tesseract:eng"
+    assert "Pharmacy : 5,300.00" in result.text
+    assert calls == ["eng"]
+
+    def fake_hindi_run(image_bytes, lang):
+        if lang == "eng":
+            return OCRResult(text="", method="tesseract:eng")
+        return OCRResult(text="रोगी का नाम: गीता मेनन\nकुल राशि: 51950", method="tesseract:eng+hin")
+
+    monkeypatch.setattr(provider, "_run", fake_hindi_run)
+    hindi = provider.extract_text(b"img")
+    assert hindi.method == "tesseract:eng+hin"
+    assert "रोगी" in hindi.text
+
+
 def test_approve_threshold_from_policy_yaml():
     plan = resolve_plan("smart")
     near_full = adjudicate(

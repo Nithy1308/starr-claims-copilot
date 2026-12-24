@@ -249,7 +249,7 @@ Rules live in versioned, effective-dated YAML: `app/rules/policies/{smart,family
 3. **Proportionate deduction** (clause 4.2) — only where room limit was exceeded and only on specified eligible services (nursing, doctor visit, surgeon, anaesthetist, OT charges): factor `excess_room / billed_room` applied to matched services. Pharmacy, diagnostics, consumables, implants and non-payables are protected.
 4. **Cataract sub-limit** (clause 4.3) — Smart ₹40,000, Family ₹35,000, Senior ₹30,000, applied **per eye** (bilateral claims ×2) and before co-pay.
 5. **Waiting periods** (clauses 3.1/3.2) — 30-day initial illness waiting with accident/trauma/fracture exemptions; 24-month condition-specific waiting for cataract, inguinal hernia, knee replacement, hysterectomy and kidney stones. Failure rejects the payable while keeping the step trace.
-6. **Co-pay** (clause 6.1) — Smart 10% for members aged ≥61; Family 0%; Senior 20% on the remaining admissible amount.
+6. **Co-pay** (clause 6.1) — Smart 10% for members aged ≥61; Family 0%; Senior 20% on the remaining admissible amount. **Change request (rules v2025.2):** daycare claims attract a flat 10% co-pay across all three plans regardless of age (`copay.by_claim_type.daycare`, `copay_ignore_age: true`).
 7. **Sum insured cap** (clause 1.3) and billed-amount cap.
 8. **Rounding** — when `round_to_rupee: true`, per-item proportionate deduction is rounded `ROUND_HALF_UP` to the rupee and final payable is a whole rupee. `total_billed − total_deductions == payable_amount` and line-item payables sum to the total.
 
@@ -305,11 +305,11 @@ python scripts/soap_smoke.py --claim SMOKE-001 --decision query --amount 0 --sub
 ## 8. Testing and evaluation
 
 ```bash
-python -m pytest -q              # 51 tests: real rules, extraction/OCR regressions, fraud, SOAP, API, eval contract, security, audit
+python -m pytest -q              # 53 tests: real rules, extraction/OCR regressions, fraud, SOAP, API, eval contract, security, audit
 python -m evals.run_evals        # synthetic gold-set evaluation -> evals/reports/{report.json,report.csv,dashboard.html}
 ```
 
-The synthetic gold set (`evals/gold_set.py`, 15 cases) covers real-policy approvals, room limit + proportionate deduction, non-payables, waiting periods, per-eye cataract sub-limit, co-pay by plan/age, sum-insured cap, missing information, daycare, duplicate document/page, total mismatch, cross-claim duplicate and name mismatch. Current result:
+The synthetic gold set (`evals/gold_set.py`, 17 cases) covers real-policy approvals, room limit + proportionate deduction, non-payables, waiting periods, per-eye cataract sub-limit, co-pay by plan/age, sum-insured cap, missing information, daycare claim type with age-independent 10% co-pay across all three plans, duplicate document/page, total mismatch, cross-claim duplicate and name mismatch. Current result:
 
 ```
 Decision accuracy : 100.0%
@@ -382,9 +382,9 @@ docs/                  EVAL_CONTRACT.md, DISCOVERY_PILOT_ROADMAP.md (M1), AI_USA
 | M5 Fraud/inconsistency + officer workbench | Done | Advisory flags, query precedence, override reasons, grounded chat, analytics, hash-chained audit |
 | M6 SOAP integration | Done | Live GetPolicy, retries/session renewal, idempotent SubmitClaimDecision, reconciliation, redacted audit |
 | G1 Evaluation metrics | Done | `evals/run_pack.py`: decision/payable/field metrics, MAE, F1, ∂ latency/stage, cost/claim |
-| G2 Robustness/regressions | Done | 51 tests incl. pack OCR/name-noise/duplicate/total-mismatch regressions; graceful degraded paths |
+| G2 Robustness/regressions | Done | 53 tests incl. pack OCR/name-noise/duplicate/total-mismatch regressions; graceful degraded paths |
 | Bonuses | Partial | Grounded chat, RBAC, encryption, SSRF/residency guards, Hindi OCR package; deployment target pending external account |
-| M7 Change request | Pending | Portal change request not yet provided; rule/claim-type extension points are documented and ready |
+| M7 Change request | Done | Daycare claim type + age-independent 10% co-pay across all plans, rules v2025.2, CHANGELOG entry, updated tests/evals |
 
 ## 12. Changelog
 

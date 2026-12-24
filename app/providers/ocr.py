@@ -76,20 +76,34 @@ class TesseractOCRProvider(OCRProvider):
         return None
 
     @staticmethod
-    def _has_devanagari(text: str) -> bool:
-        return any("\u0900" <= ch <= "\u097F" for ch in text)
+    def _devanagari_count(text: str) -> int:
+        return sum(1 for ch in text if "\u0900" <= ch <= "\u097F")
+
+    @staticmethod
+    def _looks_english(text: str) -> bool:
+        low = text.lower()
+        hints = (
+            "patient", "name", "date", "hospital", "bill", "total", "room", "charge",
+            "policy", "age", "sex", "diagnosis", "doctor", "pharmacy", "plan", "member",
+            "sum insured", "admission", "discharge", "clinic", "lab", "report",
+        )
+        ascii_letters = sum(1 for ch in text if ch.isascii() and ch.isalpha())
+        return ascii_letters >= 8 and any(h in low for h in hints)
 
     def extract_text(self, image_bytes: bytes, hint: str = "") -> OCRResult:
         if not self.binary:
             return OCRResult(text="", method="unavailable")
-        # Hindi+English is tried first so Devanagari pages are captured; however
-        # the combined model occasionally misreads English names on phone
-        # photos, so for non-Devanagari text we prefer the dedicated English
-        # model result (higher accuracy on the English claim pack).
-        combined = self._run(image_bytes, "eng+hin")
-        if combined and combined.text.strip() and self._has_devanagari(combined.text):
-            return combined
+        # Prefer the dedicated English model for English claim documents: it is
+        # faster and avoids the combined Hindi model occasionally injecting
+        # stray Devanagari characters into English lines (which can drop a
+        # pharmacy/line item). Fall back to eng+hin only when the English
+        # result is empty/short or does not look like English text.
         english = self._run(image_bytes, "eng")
+        if english and english.text.strip() and self._looks_english(english.text):
+            return english
+        combined = self._run(image_bytes, "eng+hin")
+        if combined and combined.text.strip() and self._devanagari_count(combined.text) >= 5:
+            return combined
         if english and english.text.strip():
             return english
         if combined and combined.text.strip():

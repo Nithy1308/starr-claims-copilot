@@ -14,7 +14,7 @@
 5. **Tests & evaluation**: generated synthetic cases, regression tests for OCR quirks, gold-set metrics (accuracy, MAE, F1, latency, cost) and documentation drafts.
 
 ## Human verification and guardrails
-- Every AI-generated code change was executed locally: `pytest` (51 tests), synthetic gold set (15 cases) and the real 20-claim gold set via Docker end-to-end.
+- Every AI-generated code change was executed locally: `pytest` (53 tests), synthetic gold set (17 cases) and the real 20-claim gold set via Docker end-to-end.
 - Gold-set verification achieved 20/20 decisions and payables, 99/100 fields; discrepancies were investigated against source OCR/policy text.
 - No secrets, credentials or real personal data were placed in prompts; sample data is fictional. `.env` and generated encrypted storage are excluded from version control.
 - Policy clauses are cited from indexed wording and verified before display; the LLM never computes money or invents claim fields.

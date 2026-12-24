@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-24 — Change request: daycare claim type and age-independent co-pay
+
+- **New claim type:** `daycare` for same-day procedures (selectable in the workbench upload form). No inpatient room-rent limit or proportionate deduction applies; waiting periods still apply.
+- **New co-pay rule:** 10% co-pay on daycare claims across **Smart, Family and Senior**, regardless of member age (`copay.by_claim_type.daycare: 0.10` with `copay_ignore_age: true`). Existing standard-claim co-pay rules are unchanged.
+- Versioned plan rules bumped to `2025.2`; the engine now supports claim-type-level `copay_ignore_age` without code changes for further claim types.
+- Updated eval harness/gold set with three daycare co-pay cases (Smart/Family/Senior) and unit tests covering room-rent exclusion and age-independent co-pay.
+- **OCR regression fix:** prefer the dedicated `eng` Tesseract model for English documents and ignore stray Devanagari characters from the combined model; `eng+hin` is used only as fallback for non-English pages. This restores CLM001 payable extraction (total ₹51,950 → ₹51,300 approve) and halves OCR work on English claims.
+
 ## 2026-12-23 — Real policy alignment, OCR resilience and evaluation metrics
 
 - Rewrote `app/rules/policies/{smart,family,senior}.yaml` to match the official policy wordings: room limits (Smart 1%/2% SI, Family ₹6k/₹12k, Senior ₹5k/₹10k), clause 4.2 proportionate services only, per-eye cataract sub-limit (₹40k/₹35k/₹30k), 24-month specific waiting, Smart co-pay aged ≥61, non-payables/exclusions, `round_to_rupee` and `approve_threshold: 0.98`.
